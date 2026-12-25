@@ -5,6 +5,10 @@ capability extensions.
 
 ## Quick start
 
+```sh
+npx jsr add @bounded-systems/ocap-provenance
+```
+
 ```ts
 import { statement } from "@bounded-systems/ocap-provenance";
 import { toSLSA } from "@bounded-systems/ocap-provenance/slsa";
@@ -35,7 +39,9 @@ const signed = buildAttestation(stmt, (canonical) => mySign(canonical));
 
 // Verify
 const ok = verifyAttestation(signed, (canonical, sig) => myVerify(canonical, sig));
-``` Uses the standard `https://slsa.dev/provenance/v1` predicate
+```
+
+Uses the standard `https://slsa.dev/provenance/v1` predicate
 type for tooling compatibility, with OCAP-specific fields in `externalParameters`
 and the `ocap_links` extension.
 
