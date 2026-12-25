@@ -67,7 +67,7 @@ Each level in the chain has its own buildType:
 | Level | buildType | Producer |
 |-------|-----------|----------|
 | L1 image | `https://claude.ai/buildTypes/ocap-image/v1` | nix flake |
-| L2 launch | `https://claude.ai/buildTypes/ocap-launch/v1` | launcherd |
+| L2 launch | `https://claude.ai/buildTypes/ocap-launch/v1` | none yet |
 | L3 write | `https://claude.ai/buildTypes/ocap-write/v1` | keeperd |
 
 ## OCAP extensions
