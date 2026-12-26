@@ -207,15 +207,25 @@ export function toSLSA(stmt: CapabilityProvenanceStatement): SLSAStatement {
  *
  * @param slsa - The SLSA statement to convert.
  * @returns The capability provenance statement.
+ * @throws Error on an unknown `_type`, `predicateType` or `buildType`.
  */
 export function fromSLSA(slsa: SLSAStatement): CapabilityProvenanceStatement {
+  const type: unknown = slsa._type;
+  if (type !== IN_TOTO_STATEMENT_TYPE) throw new Error(`fromSLSA: unknown _type ${JSON.stringify(type)}`);
+  const predicateType: unknown = slsa.predicateType;
+  if (predicateType !== SLSA_PROVENANCE_V1) {
+    throw new Error(`fromSLSA: unknown predicateType ${JSON.stringify(predicateType)}`);
+  }
+
   const pred = slsa.predicate;
   const buildType = pred.buildDefinition.buildType;
 
-  // Determine level from buildType
-  let level: ChainLevel = "image";
-  if (buildType === BUILD_TYPES.launch) level = "launch";
+  // Determine level from buildType; refuses anything outside the three known values.
+  let level: ChainLevel;
+  if (buildType === BUILD_TYPES.image) level = "image";
+  else if (buildType === BUILD_TYPES.launch) level = "launch";
   else if (buildType === BUILD_TYPES.write) level = "write";
+  else throw new Error(`fromSLSA: unknown buildType ${JSON.stringify(buildType)}`);
 
   // Extract producer from builder
   const builderId = pred.runDetails.builder.id;
