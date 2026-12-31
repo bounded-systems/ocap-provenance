@@ -14,10 +14,7 @@
  * deterministic encoding both sides MUST use.
  */
 
-/** Recursively sort object keys, then `JSON.stringify` — independent of key
- *  insertion order AND stable across a JSON round-trip (JSON drops
- *  `undefined`-valued keys; this matches that exactly, so a signature made before
- *  the value crosses a wire/note still verifies after). */
+/** Recursively sort the object keys of a parsed JSON value. */
 function sortDeep(value: unknown): unknown {
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value)) return value.map(sortDeep);
@@ -28,13 +25,20 @@ function sortDeep(value: unknown): unknown {
 }
 
 /**
- * Canonical JSON encoding: recursively sorts object keys, then stringifies.
+ * Canonical JSON encoding: what `JSON.stringify` writes, with object keys sorted.
+ *
+ * Independent of key insertion order AND stable across a JSON round-trip: the
+ * value is taken through JSON first, so `undefined`-valued keys are dropped and a
+ * `Date` is its ISO string, and a signature made before the value crosses a
+ * wire/note still verifies after.
  *
  * @param value - The value to serialize.
  * @returns The canonical JSON string.
  */
 export function canonicalJson(value: unknown): string {
-  return JSON.stringify(sortDeep(value));
+  const json = JSON.stringify(value);
+  if (json === undefined) return json; // not a JSON value, e.g. `undefined`
+  return JSON.stringify(sortDeep(JSON.parse(json)));
 }
 
 /** A statement + a base64 signature over `canonicalJson(statement)`. */
