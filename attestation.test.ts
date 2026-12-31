@@ -26,6 +26,35 @@ describe("canonicalJson", () => {
     const obj = { a: 1, b: undefined, c: { z: undefined, y: 2 } };
     expect(canonicalJson(obj)).toBe(canonicalJson(JSON.parse(JSON.stringify(obj))));
   });
+  test("keeps the exact bytes of plain JSON values", () => {
+    const launch = statement([{ name: "box-abc", digest: { sha256: "d".repeat(64) } }], {
+      level: "launch",
+      producer: { kind: "nix-flake", id: "facilities:launcher" },
+      capabilities: { workcell: "claude-box", manifestDigest: { sha256: "e".repeat(64) } },
+      metadata: { startedOn: "2026-01-01T00:00:00Z" },
+    });
+    expect(canonicalJson(launch)).toBe(
+      '{"_type":"https://in-toto.io/Statement/v1","predicate":{"capabilities":{"manifestDigest":{"sha256":"' +
+        "e".repeat(64) +
+        '"},"workcell":"claude-box"},"level":"launch","metadata":{"startedOn":"2026-01-01T00:00:00Z"},' +
+        '"producer":{"id":"facilities:launcher","kind":"nix-flake"}},' +
+        '"predicateType":"https://github.com/bounded-systems/ocap-provenance/predicate/CapabilityProvenance/v0.1",' +
+        '"subject":[{"digest":{"sha256":"' +
+        "d".repeat(64) +
+        '"},"name":"box-abc"}]}',
+    );
+    expect(canonicalJson({ z: [3, null, undefined, 0.5, 1e21, true], a: 'é "\n', m: undefined, b: {} })).toBe(
+      '{"a":"é \\"\\n","b":{},"z":[3,null,null,0.5,1e+21,true]}',
+    );
+    expect(canonicalJson(undefined) as unknown).toBeUndefined();
+  });
+  test("writes a date as the string JSON writes", () => {
+    const at = new Date("2026-01-01T00:00:00Z");
+    expect(canonicalJson(at)).toBe('"2026-01-01T00:00:00.000Z"');
+    expect(canonicalJson({ b: [at], a: at })).toBe(
+      '{"a":"2026-01-01T00:00:00.000Z","b":["2026-01-01T00:00:00.000Z"]}',
+    );
+  });
 });
 
 describe("buildAttestation / verifyAttestation", () => {
@@ -47,6 +76,14 @@ describe("buildAttestation / verifyAttestation", () => {
   test("rejects a tampered statement", () => {
     const att = buildAttestation({ a: 1 }, signerFor(privateKey));
     expect(verifyAttestation({ ...att, statement: { a: 2 } }, verifierFor(publicKey))).toBe(false);
+  });
+
+  test("covers a date in the statement, before and after the wire", () => {
+    const att = buildAttestation({ at: new Date("2026-01-01T00:00:00Z") }, signerFor(privateKey));
+    expect(verifyAttestation(att, verifierFor(publicKey))).toBe(true);
+    expect(verifyAttestation(JSON.parse(JSON.stringify(att)), verifierFor(publicKey))).toBe(true);
+    const other = { ...att, statement: { at: new Date("2026-01-02T00:00:00Z") } };
+    expect(verifyAttestation(other, verifierFor(publicKey))).toBe(false);
   });
 
   test("rejects under the wrong key", () => {
