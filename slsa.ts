@@ -119,15 +119,16 @@ export type SLSAStatement = {
 
 // ── Conversion functions ────────────────────────────────────────────────────
 
+/** The builder address of each producer kind; toSLSA writes these and fromSLSA accepts only these. */
+const BUILDER_IDS: Record<CapabilityProvenance["producer"]["kind"], string> = {
+  "nix-flake": "https://claude.ai/builders/nix-flake/v1",
+  keeperd: "https://claude.ai/builders/keeperd/v1",
+};
+
 /** Map CapabilityProvenance producer to SLSA builder */
 function toBuilder(producer: CapabilityProvenance["producer"]): SLSABuilder {
-  const kindToId: Record<string, string> = {
-    "nix-flake": "https://claude.ai/builders/nix-flake/v1",
-    keeperd: "https://claude.ai/builders/keeperd/v1",
-  };
-
   return {
-    id: kindToId[producer.kind] ?? `https://claude.ai/builders/${producer.kind}/v1`,
+    id: BUILDER_IDS[producer.kind] ?? `https://claude.ai/builders/${producer.kind}/v1`,
     version: { ref: producer.id },
   };
 }
@@ -207,7 +208,7 @@ export function toSLSA(stmt: CapabilityProvenanceStatement): SLSAStatement {
  *
  * @param slsa - The SLSA statement to convert.
  * @returns The capability provenance statement.
- * @throws Error on an unknown `_type`, `predicateType` or `buildType`.
+ * @throws Error on an unknown `_type`, `predicateType`, `buildType` or builder id.
  */
 export function fromSLSA(slsa: SLSAStatement): CapabilityProvenanceStatement {
   const type: unknown = slsa._type;
@@ -227,10 +228,12 @@ export function fromSLSA(slsa: SLSAStatement): CapabilityProvenanceStatement {
   else if (buildType === BUILD_TYPES.write) level = "write";
   else throw new Error(`fromSLSA: unknown buildType ${JSON.stringify(buildType)}`);
 
-  // Extract producer from builder
+  // Extract producer from builder; refuses anything outside the two known addresses.
   const builderId = pred.runDetails.builder.id;
-  let kind: "nix-flake" | "keeperd" = "keeperd";
-  if (builderId.includes("nix-flake")) kind = "nix-flake";
+  let kind: CapabilityProvenance["producer"]["kind"];
+  if (builderId === BUILDER_IDS["nix-flake"]) kind = "nix-flake";
+  else if (builderId === BUILDER_IDS.keeperd) kind = "keeperd";
+  else throw new Error(`fromSLSA: unknown builder id ${JSON.stringify(builderId)}`);
 
   const producerId = pred.runDetails.builder.version?.ref ?? builderId;
 
