@@ -48,4 +48,29 @@ describe("fromSLSA", () => {
       expect(() => fromSLSA(s)).not.toThrow();
     }
   });
+
+  test("names each known builder by its exact address", () => {
+    const known = {
+      "https://claude.ai/builders/nix-flake/v1": "nix-flake",
+      "https://claude.ai/builders/keeperd/v1": "keeperd",
+    } as const;
+    for (const [id, kind] of Object.entries(known)) {
+      const s = wire("write");
+      s.predicate.runDetails.builder.id = id;
+      expect(fromSLSA(s).predicate.producer).toEqual({ kind, id: "keeperd@v1" });
+    }
+  });
+
+  for (const id of [
+    "https://example.invalid/builders/other/v1",
+    "https://example.invalid/builders/nix-flake/v1",
+    "https://claude.ai/builders/nix-flake/v2",
+    "",
+  ]) {
+    test(`refuses an unknown builder id ${JSON.stringify(id)}`, () => {
+      const s = wire("write");
+      s.predicate.runDetails.builder.id = id;
+      expect(() => fromSLSA(s)).toThrow(`fromSLSA: unknown builder id ${JSON.stringify(id)}`);
+    });
+  }
 });

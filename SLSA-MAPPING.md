@@ -62,8 +62,8 @@ The `buildType` tells verifiers which schema to expect for `externalParameters`.
     },
     "runDetails": {
       "builder": {
-        "id": "https://claude.ai/launcherd/v0.1",
-        "version": { "launcherd": "0.1.0" }
+        "id": "https://claude.ai/builders/keeperd/v1",
+        "version": { "ref": "<keeperd-instance-id>" }
       },
       "metadata": {
         "invocationId": "box-abc123",
